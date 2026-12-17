@@ -483,9 +483,9 @@ function showMerida(){
  $("cats").scrollLeft=$("brandchips").scrollLeft=0;
 }
 function chips(el,list,key){
-  const active=key==="cat"&&state.brand==="Merida"?"merida":state[key];
+  const active=state[key];
   el.innerHTML=list.map(([v,l,n])=>`<button class="chip" data-v="${esc(v)}" aria-pressed="${active===v}">${esc(l)}<span class="n">${n}</span></button>`).join("");
-  el.onclick=e=>{const b=e.target.closest(".chip");if(!b)return;if(b.dataset.v==="merida"||b.dataset.v==="Merida")return showMerida();limit=12;state[key]=b.dataset.v;if(key==="cat")state.brand="all";save();render()};
+  el.onclick=e=>{const b=e.target.closest(".chip");if(!b)return;if(key==="brand"&&b.dataset.v==="Merida")return showMerida();limit=12;state[key]=b.dataset.v;if(key==="cat")state.brand="all";save();render()};
 }
 let kind=state.cat==='frame'?'frame':'all';try{const k=JSON.parse(localStorage.getItem('preview-filter')||'{}').kind;if(state.sec==='bikes'&&['bike','frame'].includes(k))kind=k}catch{}
 if(state.cat==='frame')state.cat='all'
@@ -559,7 +559,7 @@ function render(){
 $('kinds').innerHTML=[['all','Все'],['bike','В сборе'],['frame','Рамы и фреймсеты']].map(([k,t])=>'<button data-kind="'+k+'" aria-pressed="'+(k===kind)+'">'+t+'</button>').join('')
 const base=inSec.filter(m=>m.v.some(v=>byKind(m,v)))
 const inCat=base.filter(m=>byCat(m));
-  chips($("cats"),[["all",state.sec==="bikes"?"Все направления":"Все комплектующие",base.length],...(state.sec==="bikes"?[["merida","Merida",inSec.filter(m=>m.b==="Merida").length]]:[]),...SECS[state.sec].c.filter(k=>k!=="frame"&&k!=="bike").map(k=>[k,CATS[k],base.filter(m=>byCat(m,k)).length])],"cat");
+  chips($("cats"),[["all",state.sec==="bikes"?"Все направления":"Все комплектующие",base.length],...SECS[state.sec].c.filter(k=>k!=="frame"&&k!=="bike").map(k=>[k,CATS[k],base.filter(m=>byCat(m,k)).length])],"cat");
   const bl=brandOrder.map(b=>[b,b,inCat.filter(m=>m.b===b).length]).filter(b=>b[2]>0);
   if(state.brand!=="all"&&!bl.some(b=>b[0]===state.brand))bl.push([state.brand,0]);
   chips($("brandchips"),[["all","Все бренды",inCat.length],...bl],"brand");
