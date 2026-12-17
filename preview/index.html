@@ -459,7 +459,7 @@ MODELS.forEach(m=>{
   m.ncol=Math.max(...m.v.map(v=>v.cols.length));
   m.hay=(m.b+" "+m.n+" "+CATS[m.c]+" "+m.v.map(v=>v.l+" "+v.spec.join(" ")+" "+v.opts.map(o=>o.n).join(" ")).join(" ")).toLowerCase();
 });
-const brandOrder=[...new Set(["Yoeleo","Tavelo",...MODELS.map(m=>m.b)])];
+const brandOrder=[...new Set(["Merida","Yoeleo","Tavelo",...MODELS.map(m=>m.b)])];
 
 // доплаты: взаимоисключающие группы
 function grp(n){
@@ -478,9 +478,14 @@ const state={sec:"bikes",cat:"all",brand:"all",q:"",sort:"default"};
 try{const s=JSON.parse(localStorage.getItem("preview-filter")||"{}");Object.assign(state,s,{q:""})}catch(e){}
 if(!SECS[state.sec])state.sec="bikes";if(state.cat!=="all"&&(!CATS[state.cat]||secOf(state.cat)!==state.sec))state.cat="all";
 function save(){try{localStorage.setItem("preview-filter",JSON.stringify({kind,sec:state.sec,cat:state.cat,brand:state.brand,sort:state.sort}))}catch(e){}}
+function showMerida(){
+ favOnly=false;state.sec="bikes";resetML();state.brand="Merida";save();render();
+ $("cats").scrollLeft=$("brandchips").scrollLeft=0;
+}
 function chips(el,list,key){
-  el.innerHTML=list.map(([v,l,n])=>`<button class="chip" data-v="${esc(v)}" aria-pressed="${state[key]===v}">${esc(l)}<span class="n">${n}</span></button>`).join("");
-  el.onclick=e=>{const b=e.target.closest(".chip");if(!b)return;limit=12;state[key]=b.dataset.v;if(key==="cat")state.brand="all";save();render()};
+  const active=key==="cat"&&state.brand==="Merida"?"merida":state[key];
+  el.innerHTML=list.map(([v,l,n])=>`<button class="chip" data-v="${esc(v)}" aria-pressed="${active===v}">${esc(l)}<span class="n">${n}</span></button>`).join("");
+  el.onclick=e=>{const b=e.target.closest(".chip");if(!b)return;if(b.dataset.v==="merida"||b.dataset.v==="Merida")return showMerida();limit=12;state[key]=b.dataset.v;if(key==="cat")state.brand="all";save();render()};
 }
 let kind=state.cat==='frame'?'frame':'all';try{const k=JSON.parse(localStorage.getItem('preview-filter')||'{}').kind;if(state.sec==='bikes'&&['bike','frame'].includes(k))kind=k}catch{}
 if(state.cat==='frame')state.cat='all'
@@ -496,7 +501,7 @@ function prices(m,vs){
  }).join('')
  return '<div class="offers">'+rows+'<small>с доставкой до Москвы</small></div>'
 }
-$('kinds').onclick=e=>{let b=e.target.closest('[data-kind]');if(!b)return;kind=b.dataset.kind;limit=12;save();render()}
+$('kinds').onclick=e=>{let b=e.target.closest('[data-kind]');if(!b)return;kind=b.dataset.kind;if(kind==="frame"&&state.brand==="Merida")state.brand="all";limit=12;save();render()}
 function match(m,sec=state.sec){if(favOnly)return favs.has(m.id);if(!filters(m))return false;
   if(secOf(m.c)!==sec)return false;
   if(!byCat(m))return false;
@@ -545,6 +550,7 @@ function tvShow(k){
 favOnly=false;resetML();state.brand='Tavelo';state.sec=k==='bikes'?'bikes':'parts';save();render();$('tvparts').open=k==='other';$(k==='other'?'tvparts':'catalog').scrollIntoView()
 }
 function render(){
+  if(state.brand==="Merida")limit=MODELS.length;
   const inSec=MODELS.filter(m=>secOf(m.c)===state.sec);
   const st=$("secs");
   st.innerHTML=Object.entries(SECS).map(([k,v])=>`<button class="sec-tab" role="tab" data-s="${k}" aria-selected="${state.sec===k}">${esc(v.l)}<span class="n">${MODELS.filter(m=>secOf(m.c)===k).length}</span></button>`).join("");
@@ -553,7 +559,7 @@ function render(){
 $('kinds').innerHTML=[['all','Все'],['bike','В сборе'],['frame','Рамы и фреймсеты']].map(([k,t])=>'<button data-kind="'+k+'" aria-pressed="'+(k===kind)+'">'+t+'</button>').join('')
 const base=inSec.filter(m=>m.v.some(v=>byKind(m,v)))
 const inCat=base.filter(m=>byCat(m));
-  chips($("cats"),[["all",state.sec==="bikes"?"Все направления":"Все комплектующие",base.length],...SECS[state.sec].c.filter(k=>k!=="frame"&&k!=="bike").map(k=>[k,CATS[k],base.filter(m=>byCat(m,k)).length])],"cat");
+  chips($("cats"),[["all",state.sec==="bikes"?"Все направления":"Все комплектующие",base.length],...(state.sec==="bikes"?[["merida","Merida",inSec.filter(m=>m.b==="Merida").length]]:[]),...SECS[state.sec].c.filter(k=>k!=="frame"&&k!=="bike").map(k=>[k,CATS[k],base.filter(m=>byCat(m,k)).length])],"cat");
   const bl=brandOrder.map(b=>[b,b,inCat.filter(m=>m.b===b).length]).filter(b=>b[2]>0);
   if(state.brand!=="all"&&!bl.some(b=>b[0]===state.brand))bl.push([state.brand,0]);
   chips($("brandchips"),[["all","Все бренды",inCat.length],...bl],"brand");
@@ -711,7 +717,7 @@ render();
 
 document.querySelectorAll("[data-brand]").forEach(b=>b.addEventListener("click",()=>{favOnly=false;resetML();state.cat="all";state.brand=b.dataset.brand;state.sec=MODELS.some(m=>m.b===b.dataset.brand&&secOf(m.c)==="bikes")?"bikes":"parts";state.q="";$("q").value="";render();document.getElementById("catalog").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}));
 (function(){const a=$("yoAsk");if(a)a.href="https://t.me/Morozlogistics_bikes?text="+encodeURIComponent("Здравствуйте! Интересует продукция Yoeleo: ")})();
-if(location.hash==="#merida"){favOnly=false;resetML();state.sec="bikes";state.brand="Merida";state.cat="all";render();$("catalog").scrollIntoView()}
+if(location.hash==="#merida"){showMerida();$("catalog").scrollIntoView()}
 const h=(location.hash.match(/^#m(\d+)$/)||[])[1];if(h&&MODELS[+h])openCfg(+h);
 </script>
 
